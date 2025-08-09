@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Air Hujan - Kontrol Perangkat</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        .navbar {
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem 0;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10000;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #94a3b8;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-links a::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .nav-links a:hover::before {
+            left: 100%;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.3);
+        }
+
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            cursor: pointer;
+            padding: 0.5rem;
+            background: none;
+            border: none;
+            z-index: 10001;
+        }
+
+        .hamburger span {
+            width: 25px;
+            height: 3px;
+            background: #e2e8f0;
+            margin: 3px 0;
+            transition: all 0.3s;
+            border-radius: 2px;
+        }
+
+        .hamburger.active span:nth-child(1) {
+            transform: rotate(-45deg) translate(-5px, 6px);
+        }
+
+        .hamburger.active span:nth-child(2) {
+            opacity: 0;
+        }
+
+        .hamburger.active span:nth-child(3) {
+            transform: rotate(45deg) translate(-5px, -6px);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            margin-top: 80px; /* Account for fixed navbar */
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto 2rem auto;
+        }
+
+        .datetime {
+            background: rgba(15, 15, 35, 0.8);
+            backdrop-filter: blur(20px);
+            padding: 1.5rem;
+            border-radius: 20px;
+            margin: 0 auto;
+            text-align: center;
+            font-size: 1.3rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            color: #e2e8f0;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .control-section {
+            background: rgba(15, 15, 35, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .device-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .device-card {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .device-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--device-color);
+            transition: all 0.3s ease;
+        }
+
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .device-card:hover::before {
+            height: 6px;
+            box-shadow: 0 0 20px var(--device-color);
+        }
+
+        .device-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .device-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .device-icon {
+            font-size: 2rem;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            background: var(--device-color);
+            color: white;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .device-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        .device-desc {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .device-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-on {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .status-off {
+            background: #64748b;
+            box-shadow: 0 0 10px #64748b;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 80px;
+            height: 40px;
+            background: #1e293b;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .toggle-switch.active {
+            background: var(--device-color);
+            box-shadow: 0 0 20px var(--device-color);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 30px;
+            height: 30px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(40px);
+        }
+
+        .control-button {
+            width: 100%;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            background: linear-gradient(135deg, var(--device-color), var(--device-color-dark));
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--device-color-alpha);
+        }
+
+        .control-button:active {
+            transform: translateY(0);
+        }
+
+        .control-button.off {
+            background: linear-gradient(135deg, #64748b, #475569);
+        }
+
+        /* Device Color Variables */
+        .valve-card {
+            --device-color: #10b981;
+            --device-color-dark: #059669;
+            --device-color-alpha: rgba(16, 185, 129, 0.3);
+        }
+
+        .faucet-card {
+            --device-color: #3b82f6;
+            --device-color-dark: #2563eb;
+            --device-color-alpha: rgba(59, 130, 246, 0.3);
+        }
+
+        .pump-card {
+            --device-color: #f59e0b;
+            --device-color-dark: #d97706;
+            --device-color-alpha: rgba(245, 158, 11, 0.3);
+        }
+
+        .uv-card {
+            --device-color: #8b5cf6;
+            --device-color-dark: #7c3aed;
+            --device-color-alpha: rgba(139, 92, 246, 0.3);
+        }
+
+        .filter-card {
+            --device-color: #f97316;
+            --device-color-dark: #ea580c;
+            --device-color-alpha: rgba(249, 115, 22, 0.3);
+        }
+
+        .buzzer-card {
+            --device-color: #ef4444;
+            --device-color-dark: #dc2626;
+            --device-color-alpha: rgba(239, 68, 68, 0.3);
+        }
+
+        .status-indicators {
+            background: rgba(15, 15, 35, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            height: fit-content;
+        }
+
+        .led-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .led-indicator-card {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .led-indicator-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            transform: translateX(5px);
+        }
+
+        .led-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            position: relative;
+            animation: led-pulse 2s infinite;
+        }
+
+        .led-rain { background: #0ea5e9; box-shadow: 0 0 15px #0ea5e9; }
+        .led-valve { background: #10b981; box-shadow: 0 0 15px #10b981; }
+        .led-faucet { background: #3b82f6; box-shadow: 0 0 15px #3b82f6; }
+        .led-pump { background: #f59e0b; box-shadow: 0 0 15px #f59e0b; }
+        .led-uv { background: #8b5cf6; box-shadow: 0 0 15px #8b5cf6; }
+        .led-filter { background: #f97316; box-shadow: 0 0 15px #f97316; }
+        .led-system { background: #ef4444; box-shadow: 0 0 15px #ef4444; }
+
+        .led-off {
+            background: #64748b !important;
+            box-shadow: 0 0 5px #64748b !important;
+            animation: none !important;
+        }
+
+        @keyframes led-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.9); }
+        }
+
+        .led-info {
+            flex: 1;
+        }
+
+        .led-label {
+            font-weight: 600;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+        }
+
+        .led-desc {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 0.2rem;
+        }
+
+        .dip-switch-section {
+            grid-column: 1 / -1;
+            background: rgba(15, 15, 35, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .dip-switches {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .dip-switch {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .dip-switch:hover {
+            transform: translateY(-3px);
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .switch-visual {
+            width: 100px;
+            height: 60px;
+            background: #1e293b;
+            border-radius: 30px;
+            margin: 0 auto 1rem;
+            position: relative;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+
+        .switch-visual::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 10px;
+            transform: translateY(-50%);
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #94a3b8, #64748b);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .switch-visual.on::before {
+            left: calc(100% - 45px);
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+
+        .switch-visual.on {
+            background: linear-gradient(135deg, #065f46, #047857);
+            border-color: #10b981;
+        }
+
+        .switch-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 0.5rem;
+        }
+
+        .switch-desc {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .switch-status {
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .switch-on {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .switch-off {
+            background: linear-gradient(135deg, #64748b, #475569);
+            color: white;
+        }
+
+        .emergency-controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .emergency-btn {
+            flex: 1;
+            padding: 1.5rem;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .emergency-stop {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+        }
+
+        .emergency-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4);
+        }
+
+        .reset-all {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .reset-all:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(15, 15, 35, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1rem 1.5rem;
+            color: white;
+            font-weight: 600;
+            transform: translateX(400px);
+            transition: all 0.3s ease;
+            z-index: 9999;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 350px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid #10b981;
+        }
+
+        .notification.error {
+            border-left: 4px solid #ef4444;
+        }
+
+        .notification.warning {
+            border-left: 4px solid #f59e0b;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .hamburger {
+                display: flex;
+            }
+
+            .nav-links {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100vh;
+                background: rgba(15, 15, 35, 0.98);
+                backdrop-filter: blur(20px);
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                padding: 2rem;
+                transition: left 0.3s ease;
+                z-index: 9998;
+            }
+
+            .nav-links.active {
+                left: 0;
+            }
+
+            .nav-links a {
+                width: 80%;
+                text-align: center;
+                padding: 1.5rem;
+                margin: 0.5rem 0;
+                font-size: 1.1rem;
+                justify-content: center;
+            }
+
+            .container {
+                padding: 1rem;
+                margin-top: 70px;
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .device-controls {
+                grid-template-columns: 1fr;
+            }
+
+            .dip-switches {
+                grid-template-columns: 1fr;
+            }
+
+            .emergency-controls {
+                flex-direction: column;
+            }
+
+            .notification {
+                right: 10px;
+                left: 10px;
+                top: 80px;
+                transform: translateY(-150px);
+            }
+
+            .notification.show {
+                transform: translateY(0);
+            }
+
+            .datetime {
+                font-size: 1.1rem;
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .nav-container {
+                padding: 0 1rem;
+            }
+
+            .control-section {
+                padding: 1.5rem;
+            }
+
+            .device-card {
+                padding: 1.5rem;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .header p {
+                font-size: 1rem;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #4f46e5;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Prevent body scroll when menu is open */
+        body.menu-open {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-cloud-rain"></i>
+                IoT Air Hujan
+            </a>
+            <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="kontrol.html" class="active"><i class="fas fa-sliders-h"></i> Kontrol</a></li>
+                <li><a href="report.html"><i class="fas fa-chart-line"></i> Laporan</a></li>
+                <li><a href="login.html"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-cogs"></i> Kontrol Perangkat Aktuator</h1>
+            <p>Kontrol manual dan monitoring status semua perangkat aktuator sistem IoT</p>
+            
+            <div class="datetime" id="datetime">
+                <div class="loading"></div> Memuat waktu sistem...
+            </div>
+        </div>
+
+        <div class="control-grid">
+            <div class="control-section">
+                <h2 class="section-title">
+                    <i class="fas fa-hand-paper"></i>
+                    Kontrol Manual Perangkat
+                </h2>
+                
+                <div class="device-controls">
+                    <div class="device-card valve-card">
+                        <div class="device-header">
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    <i class="fas fa-door-closed"></i>
+                                </div>
+                                <div>
+                                    <div class="device-name">Katup Otomatis</div>
+                                    <div class="device-desc">Katup solenoid penampungan</div>
+                                </div>
+                            </div>
+                            <div class="device-status">
+                                <div class="status-led status-off" id="valveLed"></div>
+                                <span id="valveStatus">OFF</span>
+                            </div>
+                        </div>
+                        <div class="toggle-switch" id="valveToggle" onclick="toggleDevice('valve')">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="control-button off" id="valveBtn" onclick="toggleDevice('valve')">
+                            <i class="fas fa-power-off"></i> AKTIFKAN KATUP
+                        </button>
+                    </div>
+
+                    <div class="device-card faucet-card">
+                        <div class="device-header">
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    <i class="fas fa-faucet"></i>
+                                </div>
+                                <div>
+                                    <div class="device-name">Keran Otomatis</div>
+                                    <div class="device-desc">Keran air bersih otomatis</div>
+                                </div>
+                            </div>
+                            <div class="device-status">
+                                <div class="status-led status-off" id="faucetLed"></div>
+                                <span id="faucetStatus">OFF</span>
+                            </div>
+                        </div>
+                        <div class="toggle-switch" id="faucetToggle" onclick="toggleDevice('faucet')">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="control-button off" id="faucetBtn" onclick="toggleDevice('faucet')">
+                            <i class="fas fa-power-off"></i> AKTIFKAN KERAN
+                        </button>
+                    </div>
+
+                    <div class="device-card pump-card">
+                        <div class="device-header">
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    <i class="fas fa-tint"></i>
+                                </div>
+                                <div>
+                                    <div class="device-name">Water Pump</div>
+                                    <div class="device-desc">Pompa air sirkulasi</div>
+                                </div>
+                            </div>
+                            <div class="device-status">
+                                <div class="status-led status-off" id="pumpLed"></div>
+                                <span id="pumpStatus">OFF</span>
+                            </div>
+                        </div>
+                        <div class="toggle-switch" id="pumpToggle" onclick="toggleDevice('pump')">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="control-button off" id="pumpBtn" onclick="toggleDevice('pump')">
+                            <i class="fas fa-power-off"></i> AKTIFKAN PUMP
+                        </button>
+                    </div>
+
+                    <div class="device-card uv-card">
+                        <div class="device-header">
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    <i class="fas fa-sun"></i>
+                                </div>
+                                <div>
+                                    <div class="device-name">UV-C Sterilizer</div>
+                                    <div class="device-desc">Sterilisasi UV-C</div>
+                                </div>
+                            </div>
+                            <div class="device-status">
+                                <div class="status-led status-off" id="uvLed"></div>
+                                <span id="uvStatus">OFF</span>
+                            </div>
+                        </div>
+                        <div class="toggle-switch" id="uvToggle" onclick="toggleDevice('uv')">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="control-button off" id="uvBtn" onclick="toggleDevice('uv')">
+                            <i class="fas fa-power-off"></i> AKTIFKAN UV-C
+                        </button>
+                    </div>
+
+                    <div class="device-card filter-card">
+                        <div class="device-header">
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    <i class="fas fa-filter"></i>
+                                </div>
+                                <div>
+                                    <div class="device-name">Carbon Filter</div>
+                                    <div class="device-desc">Filter karbon aktif</div>
+                                </div>
+                            </div>
+                            <div class="device-status">
+                                <div class="status-led status-off" id="filterLed"></div>
+                                <span id="filterStatus">OFF</span>
+                            </div>
+                        </div>
+                        <div class="toggle-switch" id="filterToggle" onclick="toggleDevice('filter')">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="control-button off" id="filterBtn" onclick="toggleDevice('filter')">
+                            <i class="fas fa-power-off"></i> AKTIFKAN FILTER
+                        </button>
+                    </div>
+
+                    <div class="device-card buzzer-card">
+                        <div class="device-header">
+                            <div class="device-info">
+                                <div class="device-icon">
+                                    <i class="fas fa-bell"></i>
+                                </div>
+                                <div>
+                                    <div class="device-name">Buzzer Alarm</div>
+                                    <div class="device-desc">Alarm peringatan</div>
+                                </div>
+                            </div>
+                            <div class="device-status">
+                                <div class="status-led status-off" id="buzzerLed"></div>
+                                <span id="buzzerStatus">NON-AKTIF</span>
+                            </div>
+                        </div>
+                        <div class="toggle-switch" id="buzzerToggle" onclick="toggleDevice('buzzer')">
+                            <div class="toggle-slider"></div>
+                        </div>
+                        <button class="control-button off" id="buzzerBtn" onclick="toggleDevice('buzzer')">
+                            <i class="fas fa-volume-up"></i> AKTIFKAN ALARM
+                        </button>
+                    </div>
+                </div>
+
+                <div class="emergency-controls">
+                    <button class="emergency-btn emergency-stop" onclick="emergencyStop()">
+                        <i class="fas fa-stop"></i> Emergency Stop
+                    </button>
+                    <button class="emergency-btn reset-all" onclick="resetAll()">
+                        <i class="fas fa-redo"></i> Reset All
+                    </button>
+                </div>
+            </div>
+
+            <div class="status-indicators">
+                <h2 class="section-title">
+                    <i class="fas fa-lightbulb"></i>
+                    Indikator LED Status
+                </h2>
+                
+                <div class="led-grid">
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-rain led-off" id="rainIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">Rain Sensor</div>
+                            <div class="led-desc">Status deteksi hujan</div>
+                        </div>
+                    </div>
+
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-valve led-off" id="valveIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">Katup Otomatis</div>
+                            <div class="led-desc">Status katup penampungan</div>
+                        </div>
+                    </div>
+                    
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-faucet led-off" id="faucetIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">Keran Otomatis</div>
+                            <div class="led-desc">Status keran air bersih</div>
+                        </div>
+                    </div>
+
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-pump led-off" id="pumpIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">Water Pump</div>
+                            <div class="led-desc">Status pompa air</div>
+                        </div>
+                    </div>
+
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-uv led-off" id="uvIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">UV-C Sterilizer</div>
+                            <div class="led-desc">Status sterilisasi</div>
+                        </div>
+                    </div>
+
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-filter led-off" id="filterIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">Carbon Filter</div>
+                            <div class="led-desc">Status filter karbon</div>
+                        </div>
+                    </div>
+
+                    <div class="led-indicator-card">
+                        <div class="led-indicator led-system" id="systemIndicator"></div>
+                        <div class="led-info">
+                            <div class="led-label">System Status</div>
+                            <div class="led-desc">Status sistem utama</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dip-switch-section">
+            <h2 class="section-title">
+                <i class="fas fa-toggle-on"></i>
+                Status DIP Switch
+            </h2>
+            
+            <div class="dip-switches">
+                <div class="dip-switch">
+                    <div class="switch-visual" id="switch1Visual"></div>
+                    <div class="switch-label">Switch 1</div>
+                    <div class="switch-desc">Manual / Otomatis</div>
+                    <div class="switch-status switch-off" id="switch1Status">OTOMATIS</div>
+                </div>
+
+                <div class="dip-switch">
+                    <div class="switch-visual" id="switch2Visual"></div>
+                    <div class="switch-label">Switch 2</div>
+                    <div class="switch-desc">Alarm Aktif</div>
+                    <div class="switch-status switch-off" id="switch2Status">NON-AKTIF</div>
+                </div>
+
+                <div class="dip-switch">
+                    <div class="switch-visual" id="switch3Visual"></div>
+                    <div class="switch-label">Switch 3</div>
+                    <div class="switch-desc">Sirkulasi Otomatis</div>
+                    <div class="switch-status switch-off" id="switch3Status">NON-AKTIF</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // State management untuk semua perangkat
+        let deviceStates = {
+            valve: false,
+            faucet: false,
+            pump: false,
+            uv: false,
+            filter: false,
+            buzzer: false
+        };
+
+        // State untuk DIP switches (simulasi dari ESP32)
+        let dipSwitches = {
+            switch1: false, // false = otomatis, true = manual
+            switch2: false, // false = alarm off, true = alarm on
+            switch3: false  // false = sirkulasi off, true = sirkulasi on
+        };
+
+        // Simulasi data sensor
+        let sensorData = {
+            isRaining: false,
+            systemActive: true
+        };
+
+        // Update waktu real-time
+        function updateDateTime() {
+            const now = new Date();
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                timeZone: 'Asia/Jakarta'
+            };
+            
+            document.getElementById('datetime').innerHTML = 
+                `<i class="fas fa-clock"></i> ${now.toLocaleDateString('id-ID', options)} WIB`;
+        }
+
+        // Fungsi toggle perangkat
+        function toggleDevice(device) {
+            // Cek apakah sistem dalam mode manual
+            if (!dipSwitches.switch1 && device !== 'buzzer') {
+                showNotification('Sistem dalam mode OTOMATIS. Ubah ke mode MANUAL untuk kontrol manual.', 'warning');
+                return;
+            }
+
+            deviceStates[device] = !deviceStates[device];
+            updateDeviceUI(device);
+            updateLEDIndicator(device);
+            
+            // Kirim perintah ke server
+            sendControlCommand(device, deviceStates[device]);
+            
+            // Tampilkan notifikasi
+            const status = deviceStates[device] ? 'AKTIF' : 'NON-AKTIF';
+            const deviceName = getDeviceName(device);
+            showNotification(`${deviceName} berhasil diubah ke ${status}`, 'success');
+        }
+
+        // Update UI perangkat
+        function updateDeviceUI(device) {
+            const toggle = document.getElementById(device + 'Toggle');
+            const button = document.getElementById(device + 'Btn');
+            const status = document.getElementById(device + 'Status');
+            const led = document.getElementById(device + 'Led');
+
+            const isActive = deviceStates[device];
+            
+            // Update toggle switch
+            toggle.classList.toggle('active', isActive);
+            
+            // Update button
+            button.classList.toggle('off', !isActive);
+            
+            // Update status text dan LED
+            if (device === 'buzzer') {
+                status.textContent = isActive ? 'AKTIF' : 'NON-AKTIF';
+                button.innerHTML = isActive ? 
+                    '<i class="fas fa-volume-mute"></i> NONAKTIFKAN ALARM' : 
+                    '<i class="fas fa-volume-up"></i> AKTIFKAN ALARM';
+            } else {
+                status.textContent = isActive ? 'ON' : 'OFF';
+                const deviceName = getButtonDeviceName(device).toUpperCase();
+                button.innerHTML = isActive ? 
+                    `<i class="fas fa-power-off"></i> MATIKAN ${deviceName}` : 
+                    `<i class="fas fa-power-off"></i> AKTIFKAN ${deviceName}`;
+            }
+            
+            // Update LED status
+            led.classList.toggle('status-on', isActive);
+            led.classList.toggle('status-off', !isActive);
+        }
+
+        // Update LED indicator
+        function updateLEDIndicator(device) {
+            const indicator = document.getElementById(device + 'Indicator');
+            if (indicator) {
+                indicator.classList.toggle('led-off', !deviceStates[device]);
+            }
+        }
+
+        // Get device name in Indonesian for notifications
+        function getDeviceName(device) {
+            const names = {
+                valve: 'Katup Otomatis',
+                faucet: 'Keran Otomatis',
+                pump: 'Water Pump',
+                uv: 'UV-C Sterilizer',
+                filter: 'Carbon Filter',
+                buzzer: 'Buzzer Alarm'
+            };
+            return names[device] || device;
+        }
+
+        // Get short device name for buttons
+        function getButtonDeviceName(device) {
+            const names = {
+                valve: 'Katup',
+                faucet: 'Keran',
+                pump: 'Pump',
+                uv: 'UV-C',
+                filter: 'Filter'
+            };
+            return names[device] || device;
+        }
+
+        // Emergency Stop - matikan semua perangkat
+        function emergencyStop() {
+            if (confirm('Apakah Anda yakin ingin melakukan EMERGENCY STOP? Semua perangkat akan dimatikan.')) {
+                Object.keys(deviceStates).forEach(device => {
+                    deviceStates[device] = false;
+                    updateDeviceUI(device);
+                    updateLEDIndicator(device);
+                });
+                
+                showNotification('EMERGENCY STOP diaktifkan! Semua perangkat dimatikan.', 'error');
+                
+                // Kirim perintah emergency stop ke server
+                sendEmergencyStop();
+            }
+        }
+
+        // Reset All - reset semua perangkat ke state default
+        function resetAll() {
+            if (confirm('Apakah Anda yakin ingin mereset semua perangkat ke pengaturan default?')) {
+                Object.keys(deviceStates).forEach(device => {
+                    deviceStates[device] = false;
+                    updateDeviceUI(device);
+                    updateLEDIndicator(device);
+                });
+                
+                showNotification('Semua perangkat berhasil direset ke pengaturan default.', 'success');
+                
+                // Kirim perintah reset ke server
+                sendResetCommand();
+            }
+        }
+
+        // Show notification toast
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+
+        // Simulasi pengiriman perintah ke server
+        async function sendControlCommand(device, state) {
+            try {
+                // Simulasi AJAX request ke PHP
+                // const response = await fetch('php/kontrol.php', {
+                //     method: 'POST',
+                //     headers: {
+                //         'Content-Type': 'application/json',
+                //     },
+                //     body: JSON.stringify({
+                //         device: device,
+                //         state: state,
+                //         timestamp: new Date().toISOString()
+                //     })
+                // });
+                
+                // Simulasi delay network
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                console.log(`Command sent: ${device} = ${state}`);
+            } catch (error) {
+                console.error('Error sending control command:', error);
+                showNotification('Gagal mengirim perintah ke perangkat!', 'error');
+            }
+        }
+
+        // Simulasi emergency stop
+        async function sendEmergencyStop() {
+            try {
+                // const response = await fetch('php/emergency-stop.php', {
+                //     method: 'POST'
+                // });
+                
+                await new Promise(resolve => setTimeout(resolve, 500));
+                console.log('Emergency stop executed');
+            } catch (error) {
+                console.error('Error sending emergency stop:', error);
+            }
+        }
+
+        // Simulasi reset command
+        async function sendResetCommand() {
+            try {
+                // const response = await fetch('php/reset-all.php', {
+                //     method: 'POST'
+                // });
+                
+                await new Promise(resolve => setTimeout(resolve, 500));
+                console.log('Reset command executed');
+            } catch (error) {
+                console.error('Error sending reset command:', error);
+            }
+        }
+
+        // Update DIP switch status
+        function updateDipSwitches() {
+            // Switch 1 - Manual/Otomatis
+            const switch1Visual = document.getElementById('switch1Visual');
+            const switch1Status = document.getElementById('switch1Status');
+            
+            switch1Visual.classList.toggle('on', dipSwitches.switch1);
+            if (dipSwitches.switch1) {
+                switch1Status.textContent = 'MANUAL';
+                switch1Status.className = 'switch-status switch-on';
+            } else {
+                switch1Status.textContent = 'OTOMATIS';
+                switch1Status.className = 'switch-status switch-off';
+            }
+
+            // Switch 2 - Alarm
+            const switch2Visual = document.getElementById('switch2Visual');
+            const switch2Status = document.getElementById('switch2Status');
+            
+            switch2Visual.classList.toggle('on', dipSwitches.switch2);
+            if (dipSwitches.switch2) {
+                switch2Status.textContent = 'AKTIF';
+                switch2Status.className = 'switch-status switch-on';
+            } else {
+                switch2Status.textContent = 'NON-AKTIF';
+                switch2Status.className = 'switch-status switch-off';
+            }
+
+            // Switch 3 - Sirkulasi
+            const switch3Visual = document.getElementById('switch3Visual');
+            const switch3Status = document.getElementById('switch3Status');
+            
+            switch3Visual.classList.toggle('on', dipSwitches.switch3);
+            if (dipSwitches.switch3) {
+                switch3Status.textContent = 'AKTIF';
+                switch3Status.className = 'switch-status switch-on';
+            } else {
+                switch3Status.textContent = 'NON-AKTIF';
+                switch3Status.className = 'switch-status switch-off';
+            }
+        }
+
+        // Update rain indicator berdasarkan sensor
+        function updateRainIndicator() {
+            const rainIndicator = document.getElementById('rainIndicator');
+            rainIndicator.classList.toggle('led-off', !sensorData.isRaining);
+        }
+
+        // Update system indicator
+        function updateSystemIndicator() {
+            const systemIndicator = document.getElementById('systemIndicator');
+            systemIndicator.classList.toggle('led-off', !sensorData.systemActive);
+        }
+
+        // Fetch status perangkat dari server
+        async function fetchDeviceStatus() {
+            try {
+                // Simulasi fetch dari API
+                // const response = await fetch('php/get-device-status.php');
+                // const data = await response.json();
+                
+                // Simulasi data
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Simulasi perubahan random untuk demo
+                if (Math.random() < 0.1) { // 10% chance untuk perubahan
+                    dipSwitches.switch1 = Math.random() < 0.3;
+                    dipSwitches.switch2 = Math.random() < 0.2;
+                    dipSwitches.switch3 = Math.random() < 0.4;
+                }
+                
+                sensorData.isRaining = Math.random() < 0.3;
+                sensorData.systemActive = Math.random() < 0.95;
+                
+                updateDipSwitches();
+                updateRainIndicator();
+                updateSystemIndicator();
+                
+            } catch (error) {
+                console.error('Error fetching device status:', error);
+                showNotification('Gagal mengambil status perangkat dari server!', 'error');
+            }
+        }
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const navLinks = document.getElementById('navLinks');
+            const hamburger = document.getElementById('hamburger');
+            const body = document.body;
+            
+            navLinks.classList.toggle('active');
+            hamburger.classList.toggle('active');
+            body.classList.toggle('menu-open');
+        }
+
+        // Close mobile menu when clicking on links
+        function closeMobileMenu() {
+            const navLinks = document.getElementById('navLinks');
+            const hamburger = document.getElementById('hamburger');
+            const body = document.body;
+            
+            navLinks.classList.remove('active');
+            hamburger.classList.remove('active');
+            body.classList.remove('menu-open');
+        }
+
+        // Inisialisasi aplikasi
+        function initControlPanel() {
+            // Update waktu pertama kali
+            updateDateTime();
+            
+            // Update semua UI elements
+            Object.keys(deviceStates).forEach(device => {
+                updateDeviceUI(device);
+                updateLEDIndicator(device);
+            });
+            
+            updateDipSwitches();
+            updateRainIndicator();
+            updateSystemIndicator();
+            
+            // Set interval untuk update waktu dan fetch status
+            setInterval(updateDateTime, 1000); // Update waktu setiap detik
+            setInterval(fetchDeviceStatus, 5000); // Setiap 5 detik
+            
+            // Responsive handling
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    closeMobileMenu();
+                }
+            });
+
+            // Close mobile menu when clicking outside
+            document.addEventListener('click', (e) => {
+                const navLinks = document.getElementById('navLinks');
+                const hamburger = document.getElementById('hamburger');
+                
+                if (navLinks.classList.contains('active') && 
+                    !navLinks.contains(e.target) && 
+                    !hamburger.contains(e.target)) {
+                    closeMobileMenu();
+                }
+            });
+
+            // Add click handlers to nav links for mobile
+            document.querySelectorAll('.nav-links a').forEach(link => {
+                link.addEventListener('click', closeMobileMenu);
+            });
+            
+            console.log('Control panel initialized successfully');
+        }
+
+        // Jalankan ketika DOM loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            initControlPanel();
+            
+            // Fetch status pertama kali
+            fetchDeviceStatus();
+            
+            // Demo auto-toggle untuk presentasi (hapus di production)
+            setTimeout(() => {
+                dipSwitches.switch1 = true; // Set ke manual mode untuk demo
+                updateDipSwitches();
+                showNotification('Sistem diubah ke mode MANUAL untuk demo kontrol', 'success');
+            }, 2000);
+        });
+
+        // Keyboard shortcuts untuk kontrol cepat
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey) {
+                switch(e.key) {
+                    case '1': e.preventDefault(); toggleDevice('valve'); break;
+                    case '2': e.preventDefault(); toggleDevice('faucet'); break;
+                    case '3': e.preventDefault(); toggleDevice('pump'); break;
+                    case '4': e.preventDefault(); toggleDevice('uv'); break;
+                    case '5': e.preventDefault(); toggleDevice('filter'); break;
+                    case '6': e.preventDefault(); toggleDevice('buzzer'); break;
+                    case 'e': e.preventDefault(); emergencyStop(); break;
+                    case 'r': e.preventDefault(); resetAll(); break;
+                }
+            }
+        });
+
+        // Prevent zoom on double tap (mobile)
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            var now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
